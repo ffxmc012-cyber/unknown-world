@@ -47,7 +47,7 @@ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,240);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xffffff,0x526b43,1.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-25,35,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({color:0x629d4d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:0x629d4d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.9})}
 const mats={wood:mat(0x765034),leaf:mat(0x286b37),stone:mat(0x777b7b),wall:mat(0xd7c6a5),roof:mat(0x884c3a),glass:mat(0x7bb6c9),road:mat(0x41474a),white:mat(0xffffff),dark:mat(0x263544),pants:mat(0x30343a),skin:mat(0xb9825b),car:mat(0xc34d38)};
 function box(parent,x,y,z,w,h,d,material){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -137,7 +137,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  sun.intensity=.35+1.9*daylight;hemi.intensity=.6+1.25*daylight;
  let sky=new THREE.Color().lerpColors(new THREE.Color(0x17243f),new THREE.Color(0x8fc7e8),daylight);scene.background=sky;scene.fog.color.copy(sky);
  let f=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw)),r=new THREE.Vector3(f.z,0,-f.x);
- let kx=-mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
+ let kx=mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
  if(v.lengthSq()>.01){v.normalize();let speed=running?8:4.8;if(inCar)speed=13;
  if(inCar){car.position.addScaledVector(v,speed*dt);player.position.set(0,0,0)}else{player.position.addScaledVector(v,speed*dt);player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*(running?13:9);legs[0].rotation.x=Math.sin(walk)*.6;legs[1].rotation.x=-Math.sin(walk)*.6}}
  else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
