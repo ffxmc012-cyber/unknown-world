@@ -52,7 +52,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div class="panel" id="stats">UNKNOWN WORLD<br>🌿 السهول الخضراء<br>💰 0 | 🎒 0 | 🪵 0 | 🪨 0<br>☀️ نهار</div>
  <div class="panel" id="mission">المهمة: استكشف المنطقة<br>اقترب من مبنى أو شخص للتفاعل</div>
 </div>
-<div id="quick"><button data-panel="bag">🎒 الحقيبة</button><button data-panel="tasks">📜 المهام</button><button data-panel="map">🗺️ الخريطة</button><button data-panel="profile">👤 الشخصية</button></div>
+<div id="quick"><button data-panel="bag">🎒 الحقيبة</button><button data-panel="tasks">📜 المهام</button><button data-panel="map">🗺️ الخريطة</button><button data-panel="profile">👤 الشخصية</button><button data-panel="shop">🛒 متجر</button></div>
 <div id="joy"><div id="knob"></div></div><div id="look"></div>
 <div class="actions"><button id="interact" hidden>تفاعل</button><button id="collect" hidden>جمع</button><button id="run">جري OFF</button><button id="jump">قفز</button><button id="vehicle" hidden>ركوب</button><button id="respawn">عودة</button></div>
 <div id="toast"></div><div id="panel"><div class="window"><button class="close" id="closePanel">إغلاق ✕</button><div id="panelContent"></div></div></div>
@@ -150,20 +150,22 @@ function updateHud(){document.getElementById('stats').innerHTML=`UNKNOWN WORLD<b
 function saveGame(){try{localStorage.setItem('unknownWorldSave',JSON.stringify({coins,wood,stone,bag,worldTime,missionState,talkCount,playerName,selectedAvatar,x:player.position.x,z:player.position.z}))}catch(e){}}
 function loadGame(){try{const s=JSON.parse(localStorage.getItem('unknownWorldSave')||'null');if(!s)return;coins=Number(s.coins)||0;wood=Number(s.wood)||0;stone=Number(s.stone)||0;bag=Number(s.bag)||0;worldTime=Number(s.worldTime)||0;missionState=s.missionState===1?1:0;talkCount=Number(s.talkCount)||0;playerName=s.playerName||'مغامر';selectedAvatar=s.selectedAvatar||'Ethan';player.position.set(Number(s.x)||0,0,Number(s.z)||0)}catch(e){}}
 function showPanel(kind){const panel=document.getElementById('panel'),body=document.getElementById('panelContent');let html='';
+if(kind==='shop')html=`<h2>🛒 متجر البلدة</h2><p>حوّل الموارد إلى عملات لتستخدمها في التحديثات القادمة.</p><div class="dataRow"><span>3 خشب ← 10 عملات</span><button id="sellWood">بيع</button></div><div class="dataRow"><span>3 حجر ← 10 عملات</span><button id="sellStone">بيع</button></div>`;
 if(kind==='bag')html=`<h2>🎒 الحقيبة</h2><div class="dataRow"><span>الخشب</span><b>${wood}</b></div><div class="dataRow"><span>الحجر</span><b>${stone}</b></div><div class="dataRow"><span>العملات</span><b>${coins}</b></div><p>اجمع الموارد من الأشجار والصخور القريبة باستخدام زر «جمع».</p>`;
 if(kind==='tasks')html=`<h2>📜 المهام</h2><p>${missionState===0?'اجمع 5 وحدات خشب و4 وحدات حجر، ثم تحدث مع أي شخص لتحصل على 40 عملة.':'اكتملت المهمة الأولى! استمر في استكشاف المنطقة.'}</p><div class="dataRow"><span>الخشب</span><b>${Math.min(wood,5)}/5</b></div><div class="dataRow"><span>الحجر</span><b>${Math.min(stone,4)}/4</b></div>`;
 if(kind==='map')html=`<h2>🗺️ خريطة السهول الخضراء</h2><div class="mapbox"><div class="mapRoad one"></div><div class="mapRoad two"></div><div id="mapDot"></div></div><p>موقعك التقريبي: X ${player.position.x.toFixed(0)} · Z ${player.position.z.toFixed(0)}.</p>`;
 if(kind==='profile')html=`<h2>👤 ملف اللاعب</h2><div class="dataRow"><span>الاسم</span><b>${playerName}</b></div><div class="dataRow"><span>الشخصية</span><b>${selectedAvatar}</b></div><div class="dataRow"><span>المحادثات</span><b>${talkCount}</b></div>`;
-body.innerHTML=html;panel.classList.add('show')}
+body.innerHTML=html;panel.classList.add('show');const sw=document.getElementById('sellWood'),ss=document.getElementById('sellStone');if(sw)sw.onclick=()=>{if(wood<3){say('تحتاج 3 وحدات خشب');return}wood-=3;coins+=10;updateHud();saveGame();showPanel('shop');say('بعت 3 خشب مقابل 10 عملات')};if(ss)ss.onclick=()=>{if(stone<3){say('تحتاج 3 وحدات حجر');return}stone-=3;coins+=10;updateHud();saveGame();showPanel('shop');say('بعت 3 حجر مقابل 10 عملات')}}
 document.querySelectorAll('#quick button').forEach(b=>b.addEventListener('click',()=>showPanel(b.dataset.panel)));
 document.getElementById('closePanel').onclick=()=>document.getElementById('panel').classList.remove('show');
 document.getElementById('panel').addEventListener('click',e=>{if(e.target.id==='panel')e.currentTarget.classList.remove('show')});
-document.querySelectorAll('[data-avatar]').forEach(b=>b.addEventListener('click',()=>{selectedAvatar=b.dataset.avatar;document.querySelectorAll('[data-avatar]').forEach(x=>x.classList.toggle('selected',x===b))}));
+function applyAvatar(){torso.material.color.setHex(selectedAvatar==='Alex'?0x405d78:selectedAvatar==='Emma'?0x805a8d:0x263544);hair.scale.set(1,selectedAvatar==='Emma'?1.05:.65,1)}
+document.querySelectorAll('[data-avatar]').forEach(b=>b.addEventListener('click',()=>{selectedAvatar=b.dataset.avatar;document.querySelectorAll('[data-avatar]').forEach(x=>x.classList.toggle('selected',x===b));applyAvatar()}));
 document.getElementById('start').onclick=()=>{playerName=(document.getElementById('nameInput').value||'مغامر').trim().slice(0,16);document.getElementById('menu').remove();say('أهلاً '+playerName+'! ابدأ باستكشاف العالم.');saveGame()};
-loadGame();
+loadGame();applyAvatar();
 document.getElementById('loading').remove();
-const clock=new THREE.Clock();let walk=0;
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);worldTime+=dt/180;
+const clock=new THREE.Clock();let walk=0,saveTick=0;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);worldTime+=dt/180;saveTick+=dt;if(saveTick>=5){saveTick=0;saveGame()}
  // gentle day/night cycle
  let night=(Math.sin(worldTime*Math.PI*2)+1)/2;let daylight=.45+.55*(1-night);
  sun.intensity=.35+1.9*daylight;hemi.intensity=.6+1.25*daylight;
