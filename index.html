@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>UNKNOWN WORLD</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8fc7e8;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:env(safe-area-inset-top,8px);left:9px;right:9px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;color:white;text-shadow:0 2px 5px #000;font-weight:bold}
+.panel{background:#10202dcc;border:1px solid #ffffff55;border-radius:12px;padding:8px 10px;font-size:12px}
+#stats{line-height:1.7}#mission{text-align:right;max-width:58%;line-height:1.5}
+#joy{position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff99;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:54px;height:54px;border-radius:50%;background:#ffffffc9;border:2px solid white;pointer-events:none}
+#look{position:fixed;right:0;bottom:0;width:55%;height:58%;touch-action:none}
+.actions{position:fixed;right:15px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+@media (max-height:720px){button{padding:9px 11px;font-size:12px;min-width:74px}.actions{gap:5px}}
+button{border:1px solid #ffffff66;border-radius:13px;background:#14283ddd;color:white;padding:12px 14px;font-weight:bold;font-size:13px;min-width:82px;touch-action: manipulation}
+#toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:#14283de8;color:white;padding:11px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85%}
+#menu{position:fixed;inset:0;background:#07131dcc;display:flex;align-items:center;justify-content:center;z-index:5;color:white;padding:22px}
+#menu .card{max-width:360px;width:100%;background:#1c3048;border:1px solid #ffffff55;border-radius:20px;padding:22px;text-align:center}
+#menu h1{font-size:26px;margin:0 0 8px}#menu p{font-size:14px;line-height:1.6;color:#d8e5ef}
+#menu button{background:#39834b;width:100%;margin-top:10px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#8fc7e8;color:#123;font-weight:bold;z-index:10}
+</style></head>
+<body>
+<div id="loading">تحميل العالم…</div>
+<div id="hud">
+ <div class="panel" id="stats">UNKNOWN WORLD<br>🌿 السهول الخضراء<br>💰 0 | 🎒 0 | 🪵 0 | 🪨 0<br>☀️ نهار</div>
+ <div class="panel" id="mission">المهمة: استكشف المنطقة<br>اقترب من مبنى أو شخص للتفاعل</div>
+</div>
+<div id="joy"><div id="knob"></div></div><div id="look"></div>
+<div class="actions"><button id="interact">تفاعل</button><button id="collect">جمع الموارد</button><button id="run">جري: OFF</button><button id="jump">قفز</button><button id="vehicle">ركوب السيارة</button><button id="respawn">إعادة الظهور</button></div>
+<div id="toast"></div>
+<div id="menu"><div class="card"><h1>UNKNOWN WORLD</h1><p>عالم مفتوح ثلاثي الأبعاد بمنظور الشخص الثالث.<br>حرّك عصا التحكم للمشي، واسحب يمين الشاشة لتدوير الكاميرا. اقترب من الناس والمباني والسيارة للتفاعل.</p><button id="start">ابدأ اللعب</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc7e8);scene.fog=new THREE.Fog(0x8fc7e8,35,145);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,240);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xffffff,0x526b43,1.8);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-25,35,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({color:0x629d4d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.9})}
+const mats={wood:mat(0x765034),leaf:mat(0x286b37),stone:mat(0x777b7b),wall:mat(0xd7c6a5),roof:mat(0x884c3a),glass:mat(0x7bb6c9),road:mat(0x41474a),white:mat(0xffffff),dark:mat(0x263544),pants:mat(0x30343a),skin:mat(0xb9825b),car:mat(0xc34d38)};
+function box(parent,x,y,z,w,h,d,material){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function tree(x,z,s=1){let g=new THREE.Group();scene.add(g);let t=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.23*s,1.7*s,7),mats.wood);t.position.y=.85*s;t.castShadow=true;g.add(t);let l=new THREE.Mesh(new THREE.SphereGeometry(.88*s,9,8),mats.leaf);l.position.y=2*s;l.scale.y=1.2;l.castShadow=true;g.add(l);g.position.set(x,0,z);resources.push({type:"tree",obj:g,pos:new THREE.Vector3(x,0,z),alive:true})}
+function rock(x,z,s=1){let r=new THREE.Mesh(new THREE.DodecahedronGeometry(.55*s),mats.stone);r.position.set(x,.3*s,z);r.scale.y=.7;r.castShadow=true;scene.add(r);resources.push({type:"rock",obj:r,pos:new THREE.Vector3(x,.3*s,z),alive:true})}
+// Roads and town blocks
+let road= new THREE.Mesh(new THREE.PlaneGeometry(14,150),mats.road);road.rotation.x=-Math.PI/2;road.position.set(0,.025,-28);scene.add(road);
+for(let z=-95;z<48;z+=8){let line=new THREE.Mesh(new THREE.PlaneGeometry(.22,3.4),mats.white);line.rotation.x=-Math.PI/2;line.position.set(0,.04,z);scene.add(line)}
+const interactables=[];const resources=[];let wood=0,stone=0;
+function house(x,z,w=7,d=6){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(g,0,1.65,0,w,3.3,d,mats.wall);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.78,2.3,4),mats.roof);roof.position.y=4.35;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+ box(g,0,1,-d/2-.025,1.1,2,.12,mats.wood);
+ for(const xx of [-w*.28,w*.28]){box(g,xx,2.1,-d/2-.08,1.1,.9,.1,mats.glass)}
+ interactables.push({pos:new THREE.Vector3(x,0,z),type:'house',name:'البيت'});
+}
+house(-13,-18,8,7);house(14,-24,9,7);house(-15,-43,7,8);house(15,-48,8,7);
+for(let i=0;i<80;i++){let x=(Math.random()-.5)*190,z=(Math.random()-.5)*190;if(Math.abs(x)>23||Math.abs(z)>10){if(i%4===0)rock(x,z,.6+Math.random());else tree(x,z,.65+Math.random()*.65)}}
+for(let i=0;i<60;i++){let f=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),mat(0xf4d66e));f.position.set((Math.random()-.5)*150,.12,(Math.random()-.5)*150);scene.add(f)}
+// Character model
+const player=new THREE.Group();scene.add(player);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.65,4,8),mats.dark);torso.position.y=1.35;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),mats.skin);head.position.y=2.12;head.castShadow=true;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.29,10,7),mat(0x30251e));hair.scale.y=.65;hair.position.set(0,2.29,-.02);player.add(hair);
+const legs=[];
+for(const x of [-.17,.17]){let l=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,3,7),mats.pants);l.position.set(x,.55,0);l.castShadow=true;player.add(l);legs.push(l);let shoe=box(player,x,.13,.08,.24,.13,.38,mat(0x202326))}
+for(const x of [-.43,.43]){let a=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.55,3,7),mats.dark);a.position.set(x,1.35,0);player.add(a)}
+// NPCs
+const npcs=[];
+function npc(x,z,shirtColor=0x456b91){
+ let g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ let shirt=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.58,4,8),mat(shirtColor));shirt.position.y=1.25;g.add(shirt);
+ let h=new THREE.Mesh(new THREE.SphereGeometry(.25,10,9),mats.skin);h.position.y=2.02;g.add(h);
+ npcs.push({group:g,baseX:x,baseZ:z,phase:Math.random()*6});
+ interactables.push({pos:new THREE.Vector3(x,0,z),type:'npc',name:'شخص'});
+}
+npc(-7,-10,0x466b8f);npc(8,-31,0x6d8a4d);npc(21,-11,0x8a6346);
+// car
+const car=new THREE.Group();scene.add(car);car.position.set(5,0,-4);
+box(car,0,.75,0,2.2,.8,4,mats.car);box(car,0,1.35,-.1,1.8,.65,2.1,mats.glass);
+for(let x of [-1.12,1.12])for(let z of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.2,12),mat(0x17191b));w.rotation.z=Math.PI/2;w.position.set(x,.38,z);car.add(w)}
+interactables.push({pos:new THREE.Vector3(5,0,-4),type:'car',name:'السيارة'});
+// controls
+let mx=0,my=0,camYaw=0,camPitch=.22,joyId=null,lookId=null,lastX=0,lastY=0,running=false,inCar=false,jumpV=0,coins=0,bag=0,worldTime=0;
+const joy=document.getElementById('joy'),knob=document.getElementById('knob'),look=document.getElementById('look');
+function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),max=42;if(d>max){dx=dx/d*max;dy=dy/d*max}mx=dx/max;my=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+function joyEnd(e){if(e.pointerId===joyId){joyId=null;mx=my=0;knob.style.transform='translate(0,0)'}}
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+look.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});
+look.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;camYaw-=dx*.006;camPitch=Math.max(-.05,Math.min(.72,camPitch+dy*.004))});
+function lookEnd(e){if(e.pointerId===lookId)lookId=null}look.addEventListener('pointerup',lookEnd);look.addEventListener('pointercancel',lookEnd);
+const toast=document.getElementById('toast');let toastTimer;function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.opacity=0,2200)}
+function nearest(){let best=null,dist=999;for(const o of interactables){let d=Math.hypot(player.position.x-o.pos.x,player.position.z-o.pos.z);if(d<dist){dist=d;best=o}}return dist<4?best:null}
+document.getElementById('interact').onclick=()=>{let o=nearest();if(!o){say('اقترب أكثر من شخص أو مبنى للتفاعل');return}
+ if(o.type==='house')say('هذا البيت غير قابل للدخول في النسخة التجريبية.');
+ if(o.type==='npc'){say('مرحباً! استكشف المدينة وابحث عن مهام جديدة.');coins+=5;updateHud()}
+ if(o.type==='car'){say(inCar?'نزلت من السيارة':'ركبت السيارة');inCar=!inCar;if(inCar){player.visible=false;car.add(player);player.position.set(0,0,0)}else{scene.attach(player);player.position.set(car.position.x+2,0,car.position.z)}}
+};
+document.getElementById('run').onclick=()=>{running=!running;document.getElementById('run').textContent='جري: '+(running?'ON':'OFF')};
+document.getElementById('jump').onclick=()=>{if(!inCar&&player.position.y<.03)jumpV=5.5};
+document.getElementById('vehicle').onclick=()=>{let o=interactables.find(o=>o.type==='car');if(Math.hypot(player.position.x-o.pos.x,player.position.z-o.pos.z)<5)document.getElementById('interact').click();else say('اقترب من السيارة أولاً')};
+const keys={up:0,down:0,left:0,right:0};
+const keyMap={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
+function collectNearest(){let best=null,dist=3.8;for(const r of resources){if(!r.alive)continue;let d=Math.hypot(player.position.x-r.pos.x,player.position.z-r.pos.z);if(d<dist){dist=d;best=r}}
+ if(!best){say('اقترب أكثر من شجرة أو صخرة');return}
+ best.alive=false;best.obj.visible=false;
+ if(best.type==='tree'){wood+=3;say('جمعت 3 وحدات خشب 🪵')}else{stone+=2;say('جمعت وحدتين حجر 🪨')}
+ updateHud()}
+document.getElementById('collect').onclick=collectNearest;
+document.getElementById('respawn').onclick=()=>{if(inCar){scene.attach(player);player.visible=true;inCar=false}car.position.set(5,0,-4);player.position.set(0,0,0);player.rotation.y=0;jumpV=0;camYaw=0;camPitch=.22;say('عدت إلى نقطة البداية')};
+addEventListener('keydown',e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=1;e.preventDefault()}else if(e.key===' '){collectNearest();e.preventDefault()}});
+addEventListener('keyup',e=>{if(keyMap[e.key])keys[keyMap[e.key]]=0});
+document.getElementById('start').onclick=()=>document.getElementById('menu').remove();
+updateHud();
+function updateHud(){document.getElementById('stats').innerHTML=`UNKNOWN WORLD<br>🌿 السهول الخضراء<br>💰 ${coins} | 🎒 ${bag} | 🪵 ${wood} | 🪨 ${stone}<br>${worldTime%1<.5?'☀️ نهار':'🌙 ليل'}`}
+document.getElementById('loading').remove();
+const clock=new THREE.Clock();let walk=0;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);worldTime+=dt/180;
+ // gentle day/night cycle
+ let night=(Math.sin(worldTime*Math.PI*2)+1)/2;let daylight=.45+.55*(1-night);
+ sun.intensity=.35+1.9*daylight;hemi.intensity=.6+1.25*daylight;
+ let sky=new THREE.Color().lerpColors(new THREE.Color(0x17243f),new THREE.Color(0x8fc7e8),daylight);scene.background=sky;scene.fog.color.copy(sky);
+ let f=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw)),r=new THREE.Vector3(f.z,0,-f.x);
+ let kx=mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
+ if(v.lengthSq()>.01){v.normalize();let speed=running?8:4.8;if(inCar)speed=13;
+ if(inCar){car.position.addScaledVector(v,speed*dt);player.position.set(0,0,0)}else{player.position.addScaledVector(v,speed*dt);player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*(running?13:9);legs[0].rotation.x=Math.sin(walk)*.6;legs[1].rotation.x=-Math.sin(walk)*.6}}
+ else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
+ if(!inCar&&jumpV!==0){player.position.y+=jumpV*dt;jumpV-=13*dt;if(player.position.y<0){player.position.y=0;jumpV=0}}
+ npcs.forEach(n=>{n.group.position.x=n.baseX+Math.sin(worldTime*2+n.phase)*.65;n.group.position.z=n.baseZ+Math.cos(worldTime*1.5+n.phase)*.5});
+ let focus=inCar?car.position:player.position;let target=new THREE.Vector3(focus.x,1.4+focus.y,focus.z);
+ let dist=inCar?9:6.8,h=Math.cos(camPitch)*dist,vert=Math.sin(camPitch)*dist+1.7;
+ let desired=new THREE.Vector3(target.x-Math.sin(camYaw)*h,target.y+vert,target.z-Math.cos(camYaw)*h);
+ camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
