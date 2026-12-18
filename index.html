@@ -94,7 +94,7 @@ interactables.push({pos:new THREE.Vector3(5,0,-4),type:'car',name:'السيار�
 // controls
 let mx=0,my=0,camYaw=0,camPitch=.22,joyId=null,lookId=null,lastX=0,lastY=0,running=false,inCar=false,jumpV=0,coins=0,bag=0,worldTime=0;
 const joy=document.getElementById('joy'),knob=document.getElementById('knob'),look=document.getElementById('look');
-function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),max=42;if(d>max){dx=dx/d*max;dy=dy/d*max}mx=dx/max;my=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),max=42;if(d>max){dx=dx/d*max;dy=dy/d*max}mx=-dx/max;my=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
 function joyEnd(e){if(e.pointerId===joyId){joyId=null;mx=my=0;knob.style.transform='translate(0,0)'}}
