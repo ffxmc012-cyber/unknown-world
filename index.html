@@ -13,11 +13,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #joy{position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.17);border:1.5px solid rgba(255,255,255,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 12px rgba(255,255,255,.13),0 6px 20px rgba(0,0,0,.12);touch-action:none}
 #knob{position:absolute;left:34px;top:34px;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.38);border:1.5px solid rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 1px 8px rgba(255,255,255,.35),0 3px 12px rgba(0,0,0,.12);pointer-events:none}
 #look{position:fixed;right:0;bottom:0;width:55%;height:58%;touch-action:none}
-.actions{position:fixed;right:15px;bottom:calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,62px);grid-template-rows:repeat(3,62px);gap:10px;align-items:center;justify-items:center;pointer-events:none}
-.actions button{pointer-events:auto;width:60px;height:60px;min-width:60px;padding:5px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.12;font-size:10px;color:#fff;font-weight:700;background:rgba(225,242,255,.19);border:1.5px solid rgba(255,255,255,.58);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 10px rgba(255,255,255,.18),0 5px 18px rgba(0,0,0,.16);text-shadow:0 1px 3px rgba(0,0,0,.38)}
+.actions{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));width:196px;height:190px;pointer-events:none}
+.actions button{position:absolute;pointer-events:auto;width:58px;height:58px;min-width:58px;padding:5px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.12;font-size:10px;color:#fff;font-weight:700;background:linear-gradient(145deg,rgba(255,255,255,.30),rgba(190,225,255,.10));border:1.5px solid rgba(255,255,255,.72);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 2px 10px rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.20);text-shadow:0 1px 3px rgba(0,0,0,.45)}
 .actions button[hidden]{display:none}
-#collect{grid-column:1;grid-row:1}#interact{grid-column:2;grid-row:1}#run{grid-column:1;grid-row:2}#vehicle{grid-column:2;grid-row:2}#respawn{grid-column:1;grid-row:3}#jump{grid-column:2;grid-row:3;width:68px;height:68px;min-width:68px;font-size:11px;background:rgba(225,242,255,.25)}
-@media (max-height:720px){.actions{grid-template-columns:repeat(2,54px);grid-template-rows:repeat(3,54px);gap:7px}.actions button{width:52px;height:52px;min-width:52px;font-size:9px}#jump{width:60px;height:60px;min-width:60px;font-size:10px}}
+#jump{right:0;bottom:0;width:72px;height:72px;min-width:72px;font-size:11px;background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(180,220,255,.16))}
+#run{right:82px;bottom:4px}
+#respawn{right:82px;bottom:70px}
+#interact{right:4px;bottom:86px}
+#collect{right:70px;bottom:132px}
+#vehicle{right:0;bottom:158px}
+@media (max-height:720px){.actions{width:174px;height:164px}.actions button{width:50px;height:50px;min-width:50px;font-size:9px}#jump{width:64px;height:64px;min-width:64px;font-size:10px}#run{right:72px;bottom:2px}#respawn{right:72px;bottom:60px}#interact{right:2px;bottom:74px}#collect{right:62px;bottom:112px}#vehicle{right:0;bottom:132px}}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:#14283de8;color:white;padding:11px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85%}
 #menu{position:fixed;inset:0;background:#07131dcc;display:flex;align-items:center;justify-content:center;z-index:5;color:white;padding:22px}
 #menu .card{max-width:360px;width:100%;background:#1c3048;border:1px solid #ffffff55;border-radius:20px;padding:22px;text-align:center}
@@ -132,7 +137,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  sun.intensity=.35+1.9*daylight;hemi.intensity=.6+1.25*daylight;
  let sky=new THREE.Color().lerpColors(new THREE.Color(0x17243f),new THREE.Color(0x8fc7e8),daylight);scene.background=sky;scene.fog.color.copy(sky);
  let f=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw)),r=new THREE.Vector3(f.z,0,-f.x);
- let kx=mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
+ let kx=-mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
  if(v.lengthSq()>.01){v.normalize();let speed=running?8:4.8;if(inCar)speed=13;
  if(inCar){car.position.addScaledVector(v,speed*dt);player.position.set(0,0,0)}else{player.position.addScaledVector(v,speed*dt);player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*(running?13:9);legs[0].rotation.x=Math.sin(walk)*.6;legs[1].rotation.x=-Math.sin(walk)*.6}}
  else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
