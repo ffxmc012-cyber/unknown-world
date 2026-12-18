@@ -157,7 +157,7 @@ function kingdomTown(cx,cz,name,color,wallColor){
   box(g,0,1.5,-d/2-.08,w*.32,2.5,.14,mats.glass);
   interactables.push({pos:new THREE.Vector3(x,0,z),type:'house',name:'مبنى '+name});
  }
- kingdomCastle(cx,cz,color);
+ kingdomCastle(cx,cz===0&&cx===0?-72:cz,color);
  // gates and flags mark each kingdom
  for(let a=0;a<4;a++){
   const ang=a*Math.PI/2,px=cx+Math.sin(ang)*112,pz=cz+Math.cos(ang)*112;
