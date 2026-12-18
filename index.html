@@ -13,9 +13,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #joy{position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff99;touch-action:none}
 #knob{position:absolute;left:34px;top:34px;width:54px;height:54px;border-radius:50%;background:#ffffffc9;border:2px solid white;pointer-events:none}
 #look{position:fixed;right:0;bottom:0;width:55%;height:58%;touch-action:none}
-.actions{position:fixed;right:15px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
-@media (max-height:720px){button{padding:9px 11px;font-size:12px;min-width:74px}.actions{gap:5px}}
-button{border:1px solid #ffffff66;border-radius:13px;background:#14283ddd;color:white;padding:12px 14px;font-weight:bold;font-size:13px;min-width:82px;touch-action: manipulation}
+.actions{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:9px;pointer-events:none}
+.actions button{pointer-events:auto;width:62px;height:62px;min-width:62px;padding:5px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;font-size:11px;box-shadow:0 3px 10px #0005}
+.actions button[hidden]{display:none}
+@media (max-height:720px){.actions{gap:6px}.actions button{width:54px;height:54px;min-width:54px;font-size:10px}}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:#14283de8;color:white;padding:11px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85%}
 #menu{position:fixed;inset:0;background:#07131dcc;display:flex;align-items:center;justify-content:center;z-index:5;color:white;padding:22px}
 #menu .card{max-width:360px;width:100%;background:#1c3048;border:1px solid #ffffff55;border-radius:20px;padding:22px;text-align:center}
@@ -30,7 +31,7 @@ button{border:1px solid #ffffff66;border-radius:13px;background:#14283ddd;color:
  <div class="panel" id="mission">المهمة: استكشف المنطقة<br>اقترب من مبنى أو شخص للتفاعل</div>
 </div>
 <div id="joy"><div id="knob"></div></div><div id="look"></div>
-<div class="actions"><button id="interact">تفاعل</button><button id="collect">جمع الموارد</button><button id="run">جري: OFF</button><button id="jump">قفز</button><button id="vehicle">ركوب السيارة</button><button id="respawn">إعادة الظهور</button></div>
+<div class="actions"><button id="interact" hidden>تفاعل</button><button id="collect" hidden>جمع</button><button id="run">جري OFF</button><button id="jump">قفز</button><button id="vehicle" hidden>ركوب</button><button id="respawn">عودة</button></div>
 <div id="toast"></div>
 <div id="menu"><div class="card"><h1>UNKNOWN WORLD</h1><p>عالم مفتوح ثلاثي الأبعاد بمنظور الشخص الثالث.<br>حرّك عصا التحكم للمشي، واسحب يمين الشاشة لتدوير الكاميرا. اقترب من الناس والمباني والسيارة للتفاعل.</p><button id="start">ابدأ اللعب</button></div></div>
 <script type="module">
@@ -96,7 +97,10 @@ look.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX;lastY
 look.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;camYaw-=dx*.006;camPitch=Math.max(-.05,Math.min(.72,camPitch+dy*.004))});
 function lookEnd(e){if(e.pointerId===lookId)lookId=null}look.addEventListener('pointerup',lookEnd);look.addEventListener('pointercancel',lookEnd);
 const toast=document.getElementById('toast');let toastTimer;function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.opacity=0,2200)}
-function nearest(){let best=null,dist=999;for(const o of interactables){let d=Math.hypot(player.position.x-o.pos.x,player.position.z-o.pos.z);if(d<dist){dist=d;best=o}}return dist<4?best:null}
+function playerFocus(){return inCar?car.position:player.position}
+function nearest(){let p=playerFocus(),best=null,dist=999;for(const o of interactables){if(o.type==='car'&&inCar)continue;let d=Math.hypot(p.x-o.pos.x,p.z-o.pos.z);if(d<dist){dist=d;best=o}}return dist<4?best:null}
+function nearestResource(){let p=playerFocus(),best=null,dist=3.8;for(const r of resources){if(!r.alive)continue;let d=Math.hypot(p.x-r.pos.x,p.z-r.pos.z);if(d<dist){dist=d;best=r}}return best}
+function updateContextButtons(){const o=nearest(),r=nearestResource();const interact=document.getElementById('interact'),collect=document.getElementById('collect'),vehicle=document.getElementById('vehicle');interact.hidden=!!inCar||!o||o.type==='car';collect.hidden=!!inCar||!r;vehicle.hidden=!inCar&&!(o&&o.type==='car');vehicle.textContent=inCar?'نزول':'ركوب';interact.textContent=o&&o.type==='npc'?'تحدث':'تفاعل'}
 document.getElementById('interact').onclick=()=>{let o=nearest();if(!o){say('اقترب أكثر من شخص أو مبنى للتفاعل');return}
  if(o.type==='house')say('هذا البيت غير قابل للدخول في النسخة التجريبية.');
  if(o.type==='npc'){say('مرحباً! استكشف المدينة وابحث عن مهام جديدة.');coins+=5;updateHud()}
@@ -104,10 +108,10 @@ document.getElementById('interact').onclick=()=>{let o=nearest();if(!o){say('ا�
 };
 document.getElementById('run').onclick=()=>{running=!running;document.getElementById('run').textContent='جري: '+(running?'ON':'OFF')};
 document.getElementById('jump').onclick=()=>{if(!inCar&&player.position.y<.03)jumpV=5.5};
-document.getElementById('vehicle').onclick=()=>{let o=interactables.find(o=>o.type==='car');if(Math.hypot(player.position.x-o.pos.x,player.position.z-o.pos.z)<5)document.getElementById('interact').click();else say('اقترب من السيارة أولاً')};
+document.getElementById('vehicle').onclick=()=>{if(inCar){scene.attach(player);player.visible=true;inCar=false;player.position.set(car.position.x+2,0,car.position.z);say('نزلت من السيارة');return}let o=interactables.find(o=>o.type==='car');if(o&&Math.hypot(player.position.x-o.pos.x,player.position.z-o.pos.z)<5)document.getElementById('interact').click();else say('اقترب من السيارة أولاً')};
 const keys={up:0,down:0,left:0,right:0};
 const keyMap={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
-function collectNearest(){let best=null,dist=3.8;for(const r of resources){if(!r.alive)continue;let d=Math.hypot(player.position.x-r.pos.x,player.position.z-r.pos.z);if(d<dist){dist=d;best=r}}
+function collectNearest(){let best=nearestResource();
  if(!best){say('اقترب أكثر من شجرة أو صخرة');return}
  best.alive=false;best.obj.visible=false;
  if(best.type==='tree'){wood+=3;say('جمعت 3 وحدات خشب 🪵')}else{stone+=2;say('جمعت وحدتين حجر 🪨')}
@@ -133,7 +137,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
  if(!inCar&&jumpV!==0){player.position.y+=jumpV*dt;jumpV-=13*dt;if(player.position.y<0){player.position.y=0;jumpV=0}}
  npcs.forEach(n=>{n.group.position.x=n.baseX+Math.sin(worldTime*2+n.phase)*.65;n.group.position.z=n.baseZ+Math.cos(worldTime*1.5+n.phase)*.5});
- let focus=inCar?car.position:player.position;let target=new THREE.Vector3(focus.x,1.4+focus.y,focus.z);
+ let focus=inCar?car.position:player.position;updateContextButtons();let target=new THREE.Vector3(focus.x,1.4+focus.y,focus.z);
  let dist=inCar?9:6.8,h=Math.cos(camPitch)*dist,vert=Math.sin(camPitch)*dist+1.7;
  let desired=new THREE.Vector3(target.x-Math.sin(camYaw)*h,target.y+vert,target.z-Math.cos(camYaw)*h);
  camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
