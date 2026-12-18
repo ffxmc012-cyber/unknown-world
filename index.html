@@ -63,12 +63,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="menu"><div class="card"><h1>UNKNOWN WORLD</h1><p>اختَر شخصيتك واكتب اسمك، ثم ابدأ رحلتك في العالم المفتوح.</p><input id="nameInput" maxlength="16" placeholder="اسم اللاعب" value="مغامر"><div class="avatarChoices"><button class="selected" data-avatar="Ethan">Ethan</button><button data-avatar="Alex">Alex</button><button data-avatar="Emma">Emma</button></div><button id="start">ابدأ اللعب</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc7e8);scene.fog=new THREE.Fog(0x8fc7e8,75,330);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc7e8);scene.fog=new THREE.Fog(0x8fc7e8,110,1050);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1800);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xffffff,0x526b43,1.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-25,35,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshStandardMaterial({color:0x629d4d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000),new THREE.MeshStandardMaterial({color:0x629d4d,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 function mat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.9})}
 const mats={wood:mat(0x765034),leaf:mat(0x286b37),stone:mat(0x777b7b),wall:mat(0xd7c6a5),roof:mat(0x884c3a),glass:mat(0x7bb6c9),road:mat(0x41474a),white:mat(0xffffff),dark:mat(0x263544),pants:mat(0x30343a),skin:mat(0xb9825b),car:mat(0xc34d38)};
 function box(parent,x,y,z,w,h,d,material){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -106,6 +106,90 @@ function townBuilding(x,z,w,h,d,wallColor,signText){
 townBuilding(-32,18,12,7,10,0xd8c5a4,'مقهى');townBuilding(32,18,12,7,10,0xd4d9dd,'متجر');
 townBuilding(-32,49,14,10,12,0xc5d3dc,'مركز المدينة');townBuilding(32,49,14,8,12,0xd8c5a4,'مطعم');
 townBuilding(0,83,20,12,14,0xc7cbd0,'قاعة المدينة');
+
+// ===== FIVE KINGDOMS: large connected world =====
+// The existing town is the central kingdom. Four distant kingdoms surround it.
+function longRoad(ax,az,bx,bz,width=18){
+ const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len),mats.road);
+ m.rotation.x=-Math.PI/2;m.rotation.z=0;
+ m.position.set((ax+bx)/2,.035,(az+bz)/2);
+ m.rotation.y=Math.atan2(dx,dz);scene.add(m);
+ // dashed center markings
+ const count=Math.floor(len/13);
+ for(let i=1;i<count;i++){
+  const t=i/count,mark=new THREE.Mesh(new THREE.PlaneGeometry(.28,4.5),mats.white);
+  mark.rotation.x=-Math.PI/2;mark.position.set(ax+dx*t,.05,az+dz*t);
+  mark.rotation.y=Math.atan2(dx,dz);scene.add(mark);
+ }
+}
+function kingdomCastle(cx,cz,color){
+ const stoneMat=mat(color),roofMat=mat(0x394957);
+ // central keep and four towers
+ box(scene,cx,5,cz,22,10,18,stoneMat);
+ box(scene,cx,10.3,cz,24,.8,20,roofMat);
+ for(const ox of [-13,13])for(const oz of [-11,11]){
+  const tower=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.5,15,8),stoneMat);
+  tower.position.set(cx+ox,7.5,cz+oz);tower.castShadow=true;scene.add(tower);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(3.5,5,8),roofMat);
+  cap.position.set(cx+ox,17,cz+oz);cap.castShadow=true;scene.add(cap);
+ }
+ const gate=box(scene,cx,2.2,cz+9.3,5,4.4,.5,mat(0x62452f));
+ interactables.push({pos:new THREE.Vector3(cx,0,cz+20),type:'house',name:'قلعة المملكة'});
+}
+function kingdomTown(cx,cz,name,color,wallColor){
+ const wm=mat(wallColor),rm=mat(color);
+ // central plaza and radial streets
+ const plaza=new THREE.Mesh(new THREE.CircleGeometry(35,32),mat(0xb9b39b));
+ plaza.rotation.x=-Math.PI/2;plaza.position.set(cx,.06,cz);scene.add(plaza);
+ for(let a=0;a<4;a++){
+  const ang=a*Math.PI/2;
+  longRoad(cx,cz,cx+Math.sin(ang)*105,cz+Math.cos(ang)*105,14);
+ }
+ // dense, visible blocks around the castle
+ for(let ring=0;ring<2;ring++)for(let i=0;i<8;i++){
+  const a=i*Math.PI/4+ring*.18,rad=58+ring*35;
+  const x=cx+Math.sin(a)*rad,z=cz+Math.cos(a)*rad;
+  const w=10+(i%3)*2,d=9+(i%2)*3,h=6+(i%4)*1.5;
+  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+  box(g,0,h/2,0,w,h,d,wm);
+  box(g,0,h+.35,0,w+1,.7,d+1,rm);
+  box(g,0,1.5,-d/2-.08,w*.32,2.5,.14,mats.glass);
+  interactables.push({pos:new THREE.Vector3(x,0,z),type:'house',name:'مبنى '+name});
+ }
+ kingdomCastle(cx,cz,color);
+ // gates and flags mark each kingdom
+ for(let a=0;a<4;a++){
+  const ang=a*Math.PI/2,px=cx+Math.sin(ang)*112,pz=cz+Math.cos(ang)*112;
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,12,6),mat(0x5b4934));
+  pole.position.set(px,6,pz);scene.add(pole);
+  const flag=box(scene,px+2,9,pz,4,2.2,.12,rm);
+ }
+}
+const kingdoms=[
+ {name:'مملكة السهول',x:0,z:0,color:0x9a5541,wall:0xd8c5a4},
+ {name:'مملكة الشمال',x:0,z:340,color:0x4e7896,wall:0xc4d7e3},
+ {name:'مملكة الشرق',x:340,z:0,color:0x9b813d,wall:0xe0d2a2},
+ {name:'مملكة الجنوب',x:0,z:-340,color:0x63834b,wall:0xd0c69d},
+ {name:'مملكة الغرب',x:-340,z:0,color:0x765b91,wall:0xd2c3dc}
+];
+// Long highways connect the five capitals; a broad outer loop connects the four distant kingdoms.
+for(let i=1;i<kingdoms.length;i++)longRoad(0,0,kingdoms[i].x,kingdoms[i].z,22);
+longRoad(0,340,340,0,18);longRoad(340,0,0,-340,18);
+longRoad(0,-340,-340,0,18);longRoad(-340,0,0,340,18);
+kingdomTown(0,0,'السهول',0x9a5541,0xd8c5a4);
+kingdomTown(0,340,'الشمال',0x4e7896,0xc4d7e3);
+kingdomTown(340,0,'الشرق',0x9b813d,0xe0d2a2);
+kingdomTown(0,-340,'الجنوب',0x63834b,0xd0c69d);
+kingdomTown(-340,0,'الغرب',0x765b91,0xd2c3dc);
+// More forests and natural areas across the expanded map, keeping roads and town centers clear.
+for(let i=0;i<950;i++){
+ const x=(Math.random()-.5)*1150,z=(Math.random()-.5)*1150;
+ const nearRoad=Math.abs(x)<15||Math.abs(z)<15;
+ const nearCapital=kingdoms.some(k=>Math.hypot(x-k.x,z-k.z)<128);
+ if(!nearRoad&&!nearCapital){if(Math.random()<.83)tree(x,z,.75+Math.random()*1.25);else rock(x,z,.7+Math.random()*1.4)}
+}
+
 // Small furnished interior used when entering any town house
 const interior=new THREE.Group();interior.position.set(0,0,-500);scene.add(interior);
 const floor=new THREE.Mesh(new THREE.BoxGeometry(15,.25,15),mat(0x9b805f));floor.position.set(0,-.13,0);interior.add(floor);
@@ -183,7 +267,7 @@ function showPanel(kind){const panel=document.getElementById('panel'),body=docum
 if(kind==='shop')html=`<h2>🛒 متجر البلدة</h2><p>حوّل الموارد إلى عملات لتستخدمها في التحديثات القادمة.</p><div class="dataRow"><span>3 خشب ← 10 عملات</span><button id="sellWood">بيع</button></div><div class="dataRow"><span>3 حجر ← 10 عملات</span><button id="sellStone">بيع</button></div>`;
 if(kind==='bag')html=`<h2>🎒 الحقيبة</h2><div class="dataRow"><span>الخشب</span><b>${wood}</b></div><div class="dataRow"><span>الحجر</span><b>${stone}</b></div><div class="dataRow"><span>العملات</span><b>${coins}</b></div><p>اجمع الموارد من الأشجار والصخور القريبة باستخدام زر «جمع».</p>`;
 if(kind==='tasks')html=`<h2>📜 المهام</h2><p>${missionState===0?'اجمع 5 وحدات خشب و4 وحدات حجر، ثم تحدث مع أي شخص لتحصل على 40 عملة.':'اكتملت المهمة الأولى! استمر في استكشاف المنطقة.'}</p><div class="dataRow"><span>الخشب</span><b>${Math.min(wood,5)}/5</b></div><div class="dataRow"><span>الحجر</span><b>${Math.min(stone,4)}/4</b></div>`;
-if(kind==='map')html=`<h2>🗺️ خريطة السهول الخضراء</h2><div class="mapbox"><div class="mapRoad one"></div><div class="mapRoad two"></div><div class="mapRoad" style="height:10px;width:100%;top:22%"></div><div class="mapBuilding" style="left:19%;top:31%"></div><div class="mapBuilding shop" style="right:18%;top:31%"></div><div class="mapBuilding" style="left:17%;top:64%"></div><div class="mapBuilding shop" style="right:17%;top:64%"></div><div class="mapBuilding hall" style="left:42%;top:5%"></div><div class="mapPlayer"></div></div><p>الخريطة توضح الشوارع والبيوت والمتاجر وقاعة المدينة. موقعك التقريبي: X ${player.position.x.toFixed(0)} · Z ${player.position.z.toFixed(0)}.</p>`;
+if(kind==='map')html=`<h2>🗺️ خريطة الممالك الخمس</h2><div class="mapbox" style="height:270px;background:#47754c"><div class="mapRoad one"></div><div class="mapRoad two"></div><div class="mapRoad" style="height:9px;width:100%;top:17%;transform:rotate(45deg)"></div><div class="mapRoad" style="height:9px;width:100%;top:78%;transform:rotate(-45deg)"></div><div class="mapBuilding hall" style="left:44%;top:43%"></div><div class="mapBuilding" style="left:44%;top:7%;background:#4e7896"></div><div class="mapBuilding" style="left:82%;top:43%;background:#9b813d"></div><div class="mapBuilding" style="left:44%;top:84%;background:#63834b"></div><div class="mapBuilding" style="left:7%;top:43%;background:#765b91"></div><div class="mapPlayer"></div></div><p>العالم يضم خمس ممالك متصلة بطرق طويلة: السهول في الوسط، الشمال، الشرق، الجنوب، والغرب. موقعك: X ${player.position.x.toFixed(0)} · Z ${player.position.z.toFixed(0)}.</p>`;
 if(kind==='profile')html=`<h2>👤 ملف اللاعب</h2><div class="dataRow"><span>الاسم</span><b>${playerName}</b></div><div class="dataRow"><span>الشخصية</span><b>${selectedAvatar}</b></div><div class="dataRow"><span>المحادثات</span><b>${talkCount}</b></div>`;
 body.innerHTML=html;panel.classList.add('show');const sw=document.getElementById('sellWood'),ss=document.getElementById('sellStone');if(sw)sw.onclick=()=>{if(wood<3){say('تحتاج 3 وحدات خشب');return}wood-=3;coins+=10;updateHud();saveGame();showPanel('shop');say('بعت 3 خشب مقابل 10 عملات')};if(ss)ss.onclick=()=>{if(stone<3){say('تحتاج 3 وحدات حجر');return}stone-=3;coins+=10;updateHud();saveGame();showPanel('shop');say('بعت 3 حجر مقابل 10 عملات')}}
 document.querySelectorAll('#quick button').forEach(b=>b.addEventListener('click',()=>showPanel(b.dataset.panel)));
