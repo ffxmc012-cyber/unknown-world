@@ -72,7 +72,13 @@ function tree(x,z,s=1){let g=new THREE.Group();scene.add(g);let t=new THREE.Mesh
 function rock(x,z,s=1){let r=new THREE.Mesh(new THREE.DodecahedronGeometry(.55*s),mats.stone);r.position.set(x,.3*s,z);r.scale.y=.7;r.castShadow=true;scene.add(r);resources.push({type:"rock",obj:r,pos:new THREE.Vector3(x,.3*s,z),alive:true})}
 // Roads and town blocks
 let road= new THREE.Mesh(new THREE.PlaneGeometry(14,150),mats.road);road.rotation.x=-Math.PI/2;road.position.set(0,.025,-28);scene.add(road);
-for(let z=-95;z<48;z+=8){let line=new THREE.Mesh(new THREE.PlaneGeometry(.22,3.4),mats.white);line.rotation.x=-Math.PI/2;line.position.set(0,.04,z);scene.add(line)}
+for(let z=-95;z<105;z+=8){let line=new THREE.Mesh(new THREE.PlaneGeometry(.22,3.4),mats.white);line.rotation.x=-Math.PI/2;line.position.set(0,.04,z);scene.add(line)}
+// Cross streets and sidewalks make the town a connected road grid.
+function roadH(x,z,w,d){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mats.road);m.rotation.x=-Math.PI/2;m.position.set(x,.028,z);scene.add(m)}
+roadH(0,34,150,12);roadH(-38,10,10,95);roadH(38,10,10,95);roadH(0,72,150,10);
+const sidewalkMat=mat(0xbab8a9);
+function sidewalk(x,z,w,d){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),sidewalkMat);m.rotation.x=-Math.PI/2;m.position.set(x,.045,z);scene.add(m)}
+sidewalk(-10,34,6,200);sidewalk(10,34,6,200);sidewalk(0,25,150,3);sidewalk(0,43,150,3);
 const interactables=[];const resources=[];let wood=0,stone=0;
 function house(x,z,w=7,d=6){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
@@ -82,7 +88,21 @@ function house(x,z,w=7,d=6){
  for(const xx of [-w*.28,w*.28]){box(g,xx,2.1,-d/2-.08,1.1,.9,.1,mats.glass)}
  interactables.push({pos:new THREE.Vector3(x,0,z),type:'house',name:'البيت'});
 }
-house(-13,-18,8,7);house(14,-24,9,7);house(-15,-43,7,8);house(15,-48,8,7);
+house(-14,22,8,7);house(14,22,9,7);house(-15,43,7,8);house(15,43,8,7);
+function townBuilding(x,z,w,h,d,wallColor,signText){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const wall=mat(wallColor);box(g,0,h/2,0,w,h,d,wall);
+ box(g,0,h+.18,0,w+.5,.36,d+.5,mat(0x3b4851));
+ box(g,0,1.45,-d/2-.07,w*.34,2.5,.12,mats.glass);
+ box(g,-w*.3,1.55,-d/2-.08,w*.22,1.7,.13,mats.glass);
+ box(g,w*.3,1.55,-d/2-.08,w*.22,1.7,.13,mats.glass);
+ box(g,0,2.9,-d/2-.11,w*.7,.55,.16,mat(0x315b76));
+ const sign=document.createElement('div');sign.textContent=signText;
+ interactables.push({pos:new THREE.Vector3(x,0,z),type:'house',name:signText});
+}
+townBuilding(-32,18,12,7,10,0xd8c5a4,'مقهى');townBuilding(32,18,12,7,10,0xd4d9dd,'متجر');
+townBuilding(-32,49,14,10,12,0xc5d3dc,'مركز المدينة');townBuilding(32,49,14,8,12,0xd8c5a4,'مطعم');
+townBuilding(0,83,20,12,14,0xc7cbd0,'قاعة المدينة');
 // Small furnished interior used when entering any town house
 const interior=new THREE.Group();interior.position.set(0,0,-500);scene.add(interior);
 const floor=new THREE.Mesh(new THREE.BoxGeometry(15,.25,15),mat(0x9b805f));floor.position.set(0,-.13,0);interior.add(floor);
@@ -109,12 +129,12 @@ function npc(x,z,shirtColor=0x456b91){
  npcs.push({group:g,baseX:x,baseZ:z,phase:Math.random()*6});
  interactables.push({pos:new THREE.Vector3(x,0,z),type:'npc',name:'شخص'});
 }
-npc(-7,-10,0x466b8f);npc(8,-31,0x6d8a4d);npc(21,-11,0x8a6346);
+npc(-7,12,0x466b8f);npc(8,37,0x6d8a4d);npc(21,10,0x8a6346);
 // car
-const car=new THREE.Group();scene.add(car);car.position.set(5,0,-4);
+const car=new THREE.Group();scene.add(car);car.position.set(5,0,9);
 box(car,0,.75,0,2.2,.8,4,mats.car);box(car,0,1.35,-.1,1.8,.65,2.1,mats.glass);
 for(let x of [-1.12,1.12])for(let z of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.2,12),mat(0x17191b));w.rotation.z=Math.PI/2;w.position.set(x,.38,z);car.add(w)}
-interactables.push({pos:new THREE.Vector3(5,0,-4),type:'car',name:'السيارة'});
+interactables.push({pos:new THREE.Vector3(5,0,9),type:'car',name:'السيارة'});
 // controls
 let mx=0,my=0,camYaw=0,camPitch=.22,joyId=null,lookId=null,lastX=0,lastY=0,running=false,inCar=false,jumpV=0,coins=0,bag=0,worldTime=0;
 let playerName='مغامر',selectedAvatar='Ethan',missionState=0,talkCount=0,inHouse=false,outsidePos=new THREE.Vector3();
@@ -148,7 +168,7 @@ function collectNearest(){let best=nearestResource();
  if(best.type==='tree'){wood+=3;say('جمعت 3 وحدات خشب 🪵')}else{stone+=2;say('جمعت وحدتين حجر 🪨')}
  updateHud();saveGame()}
 document.getElementById('collect').onclick=collectNearest;
-document.getElementById('respawn').onclick=()=>{if(inCar){scene.attach(player);player.visible=true;inCar=false}inHouse=false;car.position.set(5,0,-4);player.position.set(0,0,0);player.rotation.y=0;jumpV=0;camYaw=0;camPitch=.22;say('عدت إلى نقطة البداية')};
+document.getElementById('respawn').onclick=()=>{if(inCar){scene.attach(player);player.visible=true;inCar=false}inHouse=false;car.position.set(5,0,9);player.position.set(0,0,0);player.rotation.y=0;jumpV=0;camYaw=0;camPitch=.22;say('عدت إلى نقطة البداية')};
 addEventListener('keydown',e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=1;e.preventDefault()}else if(e.key===' '){collectNearest();e.preventDefault()}});
 addEventListener('keyup',e=>{if(keyMap[e.key])keys[keyMap[e.key]]=0});
 
@@ -177,8 +197,11 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  let night=(Math.sin(worldTime*Math.PI*2)+1)/2;let daylight=.45+.55*(1-night);
  sun.intensity=.35+1.9*daylight;hemi.intensity=.6+1.25*daylight;
  let sky=new THREE.Color().lerpColors(new THREE.Color(0x17243f),new THREE.Color(0x8fc7e8),daylight);scene.background=sky;scene.fog.color.copy(sky);
- let f=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw)),r=new THREE.Vector3(f.z,0,-f.x);
- let kx=mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
+ let forward=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw));
+ let right=new THREE.Vector3(Math.cos(camYaw),0,-Math.sin(camYaw));
+ let kx=mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);
+ if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}
+ let v=right.multiplyScalar(kx).add(forward.multiplyScalar(-ky));
  if(v.lengthSq()>.01){v.normalize();let speed=running?8:4.8;if(inCar)speed=13;
  if(inCar){car.position.addScaledVector(v,speed*dt);player.position.set(0,0,0)}else{player.position.addScaledVector(v,speed*dt);player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*(running?13:9);legs[0].rotation.x=Math.sin(walk)*.6;legs[1].rotation.x=-Math.sin(walk)*.6}}
  else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
@@ -186,7 +209,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  if(!inCar&&jumpV!==0){player.position.y+=jumpV*dt;jumpV-=13*dt;if(player.position.y<0){player.position.y=0;jumpV=0}}
  npcs.forEach(n=>{n.group.position.x=n.baseX+Math.sin(worldTime*2+n.phase)*.65;n.group.position.z=n.baseZ+Math.cos(worldTime*1.5+n.phase)*.5});
  let focus=inCar?car.position:player.position;updateContextButtons();let target=new THREE.Vector3(focus.x,1.4+focus.y,focus.z);
- let dist=inCar?9:6.8,h=Math.cos(camPitch)*dist,vert=Math.sin(camPitch)*dist+1.7;
+ let dist=inCar?9:7.6,h=Math.cos(camPitch)*dist,vert=Math.sin(camPitch)*dist+1.7;
  let desired=new THREE.Vector3(target.x-Math.sin(camYaw)*h,target.y+vert,target.z-Math.cos(camYaw)*h);
  camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target);
  renderer.render(scene,camera);
