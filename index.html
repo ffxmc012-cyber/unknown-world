@@ -107,89 +107,79 @@ townBuilding(-32,18,12,7,10,0xd8c5a4,'مقهى');townBuilding(32,18,12,7,10,0xd4
 townBuilding(-32,49,14,10,12,0xc5d3dc,'مركز المدينة');townBuilding(32,49,14,8,12,0xd8c5a4,'مطعم');
 townBuilding(0,83,20,12,14,0xc7cbd0,'قاعة المدينة');
 
-// ===== FIVE KINGDOMS: large connected world =====
-// The existing town is the central kingdom. Four distant kingdoms surround it.
-function longRoad(ax,az,bx,bz,width=18){
- const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(width,len),mats.road);
- m.rotation.x=-Math.PI/2;m.rotation.z=0;
- m.position.set((ax+bx)/2,.035,(az+bz)/2);
- m.rotation.y=Math.atan2(dx,dz);scene.add(m);
- // dashed center markings
- const count=Math.floor(len/13);
- for(let i=1;i<count;i++){
-  const t=i/count,mark=new THREE.Mesh(new THREE.PlaneGeometry(.28,4.5),mats.white);
-  mark.rotation.x=-Math.PI/2;mark.position.set(ax+dx*t,.05,az+dz*t);
-  mark.rotation.y=Math.atan2(dx,dz);scene.add(mark);
- }
+// ===== FIVE KINGDOMS: genuinely expanded world =====
+function highway(ax,az,bx,bz,width=26){
+ const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
+ const roadGroup=new THREE.Group();roadGroup.position.set((ax+bx)/2,.035,(az+bz)/2);roadGroup.rotation.y=angle;scene.add(roadGroup);
+ const slab=new THREE.Mesh(new THREE.PlaneGeometry(width,len),mats.road);slab.rotation.x=-Math.PI/2;roadGroup.add(slab);
+ for(let z=-len/2+18;z<len/2-8;z+=24){const mark=new THREE.Mesh(new THREE.PlaneGeometry(.35,9),mats.white);mark.rotation.x=-Math.PI/2;mark.position.set(0,.018,z);roadGroup.add(mark)}
 }
-function kingdomCastle(cx,cz,color){
- const stoneMat=mat(color),roofMat=mat(0x394957);
- // central keep and four towers
- box(scene,cx,5,cz,22,10,18,stoneMat);
- box(scene,cx,10.3,cz,24,.8,20,roofMat);
- for(const ox of [-13,13])for(const oz of [-11,11]){
-  const tower=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.5,15,8),stoneMat);
-  tower.position.set(cx+ox,7.5,cz+oz);tower.castShadow=true;scene.add(tower);
-  const cap=new THREE.Mesh(new THREE.ConeGeometry(3.5,5,8),roofMat);
-  cap.position.set(cx+ox,17,cz+oz);cap.castShadow=true;scene.add(cap);
+function kingdomCastle(cx,cz,stoneColor,roofColor){
+ const stone=mat(stoneColor),roof=mat(roofColor);
+ box(scene,cx,8,cz,34,16,28,stone);box(scene,cx,16.4,cz,37,1,31,roof);
+ for(const ox of [-21,21])for(const oz of [-18,18]){
+  const tower=new THREE.Mesh(new THREE.CylinderGeometry(4,4.5,22,10),stone);tower.position.set(cx+ox,11,cz+oz);tower.castShadow=true;scene.add(tower);
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(4.8,7,10),roof);cap.position.set(cx+ox,25,cz+oz);cap.castShadow=true;scene.add(cap);
  }
- const gate=box(scene,cx,2.2,cz+9.3,5,4.4,.5,mat(0x62452f));
- interactables.push({pos:new THREE.Vector3(cx,0,cz+20),type:'house',name:'قلعة المملكة'});
+ const gate=box(scene,cx,3,cz+15,7,6,.8,mat(0x62452f));
 }
-function kingdomTown(cx,cz,name,color,wallColor){
- const wm=mat(wallColor),rm=mat(color);
- // central plaza and radial streets
- const plaza=new THREE.Mesh(new THREE.CircleGeometry(35,32),mat(0xb9b39b));
- plaza.rotation.x=-Math.PI/2;plaza.position.set(cx,.06,cz);scene.add(plaza);
- for(let a=0;a<4;a++){
-  const ang=a*Math.PI/2;
-  longRoad(cx,cz,cx+Math.sin(ang)*105,cz+Math.cos(ang)*105,14);
+function buildKingdom(k){
+ const {x:cx,z:cz,name,wall,roof,accent}=k;
+ const roadMaterial=mats.road;
+ // A complete street grid around the royal district.
+ for(let n=-2;n<=2;n++){
+  const offset=n*76;
+  const v=new THREE.Mesh(new THREE.PlaneGeometry(18,430),roadMaterial);v.rotation.x=-Math.PI/2;v.position.set(cx+offset,.04,cz);scene.add(v);
+  const h=new THREE.Mesh(new THREE.PlaneGeometry(430,18),roadMaterial);h.rotation.x=-Math.PI/2;h.position.set(cx,.04,cz+offset);scene.add(h);
  }
- // dense, visible blocks around the castle
- for(let ring=0;ring<2;ring++)for(let i=0;i<8;i++){
-  const a=i*Math.PI/4+ring*.18,rad=58+ring*35;
-  const x=cx+Math.sin(a)*rad,z=cz+Math.cos(a)*rad;
-  const w=10+(i%3)*2,d=9+(i%2)*3,h=6+(i%4)*1.5;
-  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
-  box(g,0,h/2,0,w,h,d,wm);
-  box(g,0,h+.35,0,w+1,.7,d+1,rm);
-  box(g,0,1.5,-d/2-.08,w*.32,2.5,.14,mats.glass);
-  interactables.push({pos:new THREE.Vector3(x,0,z),type:'house',name:'مبنى '+name});
- }
- kingdomCastle(cx,cz===0&&cx===0?-72:cz,color);
- // gates and flags mark each kingdom
+ // Broad ring boulevard.
  for(let a=0;a<4;a++){
-  const ang=a*Math.PI/2,px=cx+Math.sin(ang)*112,pz=cz+Math.cos(ang)*112;
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,12,6),mat(0x5b4934));
-  pole.position.set(px,6,pz);scene.add(pole);
-  const flag=box(scene,px+2,9,pz,4,2.2,.12,rm);
+  const angle=a*Math.PI/2;
+  const seg=new THREE.Mesh(new THREE.PlaneGeometry(18,330),roadMaterial);seg.rotation.x=-Math.PI/2;seg.rotation.z=angle;seg.position.set(cx+Math.sin(angle)*165,.045,cz+Math.cos(angle)*165);scene.add(seg);
+ }
+ // Royal gardens and central castle.
+ const plaza=new THREE.Mesh(new THREE.CircleGeometry(57,40),mat(0xb9b39b));plaza.rotation.x=-Math.PI/2;plaza.position.set(cx,.07,cz);scene.add(plaza);
+ kingdomCastle(cx,cz,wall,roof);
+ // 48 buildings in four districts, with streets left clear.
+ for(let ring=0;ring<3;ring++)for(let i=0;i<16;i++){
+  const a=i*Math.PI/8+(ring%2)*.08,rad=105+ring*88;
+  const bx=cx+Math.sin(a)*rad,bz=cz+Math.cos(a)*rad;
+  const w=17+(i%3)*3,d=15+(i%2)*4,h=9+(i%4)*2;
+  const g=new THREE.Group();scene.add(g);g.position.set(bx,0,bz);
+  const wm=mat(wall),rm=mat(roof);
+  box(g,0,h/2,0,w,h,d,wm);box(g,0,h+.35,0,w+1,.7,d+1,rm);
+  box(g,0,2,-d/2-.1,w*.34,3,.16,mats.glass);
+  box(g,-w*.32,2,-d/2-.1,w*.18,2.5,.16,mats.glass);
+  box(g,w*.32,2,-d/2-.1,w*.18,2.5,.16,mats.glass);
+  box(g,0,h+1,0,2,.7,2,mat(accent));
+  interactables.push({pos:new THREE.Vector3(bx,0,bz),type:'house',name:'مبنى في '+name});
+ }
+ // Four monumental gates and kingdom flags.
+ for(let a=0;a<4;a++){
+  const ang=a*Math.PI/2,px=cx+Math.sin(ang)*225,pz=cz+Math.cos(ang)*225;
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,17,8),mat(0x5b4934));post.position.set(px,8.5,pz);scene.add(post);
+  const flag=box(scene,px+3,13,pz,6,3,.25,mat(accent));
  }
 }
 const kingdoms=[
- {name:'مملكة السهول',x:0,z:0,color:0x9a5541,wall:0xd8c5a4},
- {name:'مملكة الشمال',x:0,z:340,color:0x4e7896,wall:0xc4d7e3},
- {name:'مملكة الشرق',x:340,z:0,color:0x9b813d,wall:0xe0d2a2},
- {name:'مملكة الجنوب',x:0,z:-340,color:0x63834b,wall:0xd0c69d},
- {name:'مملكة الغرب',x:-340,z:0,color:0x765b91,wall:0xd2c3dc}
+ {name:'مملكة السهول',x:0,z:0,wall:0xd8c5a4,roof:0x9a5541,accent:0xd4aa42},
+ {name:'مملكة الشمال',x:0,z:1150,wall:0xc4d7e3,roof:0x4e7896,accent:0x8fc7e8},
+ {name:'مملكة الشرق',x:1150,z:0,wall:0xe0d2a2,roof:0x9b813d,accent:0xe4b94d},
+ {name:'مملكة الجنوب',x:0,z:-1150,wall:0xd0c69d,roof:0x63834b,accent:0x91b85e},
+ {name:'مملكة الغرب',x:-1150,z:0,wall:0xd2c3dc,roof:0x765b91,accent:0xb89ad5}
 ];
-// Long highways connect the five capitals; a broad outer loop connects the four distant kingdoms.
-for(let i=1;i<kingdoms.length;i++)longRoad(0,0,kingdoms[i].x,kingdoms[i].z,22);
-longRoad(0,340,340,0,18);longRoad(340,0,0,-340,18);
-longRoad(0,-340,-340,0,18);longRoad(-340,0,0,340,18);
-kingdomTown(0,0,'السهول',0x9a5541,0xd8c5a4);
-kingdomTown(0,340,'الشمال',0x4e7896,0xc4d7e3);
-kingdomTown(340,0,'الشرق',0x9b813d,0xe0d2a2);
-kingdomTown(0,-340,'الجنوب',0x63834b,0xd0c69d);
-kingdomTown(-340,0,'الغرب',0x765b91,0xd2c3dc);
-// More forests and natural areas across the expanded map, keeping roads and town centers clear.
-for(let i=0;i<950;i++){
- const x=(Math.random()-.5)*1150,z=(Math.random()-.5)*1150;
- const nearRoad=Math.abs(x)<15||Math.abs(z)<15;
- const nearCapital=kingdoms.some(k=>Math.hypot(x-k.x,z-k.z)<128);
- if(!nearRoad&&!nearCapital){if(Math.random()<.83)tree(x,z,.75+Math.random()*1.25);else rock(x,z,.7+Math.random()*1.4)}
+kingdoms.forEach(buildKingdom);
+// Four long, wide highways link all outer kingdoms to the central kingdom.
+for(let i=1;i<kingdoms.length;i++)highway(0,0,kingdoms[i].x,kingdoms[i].z,30);
+highway(0,1150,1150,0,24);highway(1150,0,0,-1150,24);
+highway(0,-1150,-1150,0,24);highway(-1150,0,0,1150,24);
+// Large natural regions between the kingdoms; highways and city centers remain open.
+for(let i=0;i<1500;i++){
+ const x=(Math.random()-.5)*2900,z=(Math.random()-.5)*2900;
+ const nearCapital=kingdoms.some(k=>Math.hypot(x-k.x,z-k.z)<285);
+ const nearHighway=Math.abs(x)<32||Math.abs(z)<32||Math.abs(x-z)<35||Math.abs(x+z)<35;
+ if(!nearCapital&&!nearHighway){if(Math.random()<.84)tree(x,z,.8+Math.random()*1.5);else rock(x,z,.7+Math.random()*1.5)}
 }
-
 // Small furnished interior used when entering any town house
 const interior=new THREE.Group();interior.position.set(0,0,-500);scene.add(interior);
 const floor=new THREE.Mesh(new THREE.BoxGeometry(15,.25,15),mat(0x9b805f));floor.position.set(0,-.13,0);interior.add(floor);
