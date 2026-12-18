@@ -37,6 +37,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .dataRow{padding:10px;border-bottom:1px solid #ffffff20;display:flex;justify-content:space-between;gap:10px}
 .mapbox{height:220px;border-radius:14px;background:linear-gradient(90deg,transparent 49%,#ffffff35 50%,transparent 51%),linear-gradient(0deg,transparent 49%,#ffffff35 50%,transparent 51%),#47754c;position:relative;overflow:hidden}
 .mapRoad{position:absolute;background:#555e60aa}.mapRoad.one{height:13px;width:100%;top:55%}.mapRoad.two{width:13px;height:100%;left:48%}
+.mapBuilding{position:absolute;width:25px;height:19px;border:2px solid #f4e8c8;border-radius:3px;background:#b98c65;box-shadow:0 2px 5px #172a24}
+.mapBuilding.shop{background:#7199a9}.mapBuilding.hall{width:36px;height:26px;background:#c3c9cf}
+.mapPlayer{position:absolute;width:12px;height:12px;border-radius:50%;background:#ffe36a;border:2px solid white;left:49%;top:49%;z-index:2}
+
 #mapDot{position:absolute;width:13px;height:13px;border-radius:50%;background:#ffe36a;border:2px solid white;left:50%;top:50%;box-shadow:0 0 12px #ffe36a}
 @media(max-width:420px){#quick{top:76px;gap:4px}#quick button{padding:7px 8px;font-size:10px}}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:#14283de8;color:white;padding:11px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85%}
@@ -97,7 +101,6 @@ function townBuilding(x,z,w,h,d,wallColor,signText){
  box(g,-w*.3,1.55,-d/2-.08,w*.22,1.7,.13,mats.glass);
  box(g,w*.3,1.55,-d/2-.08,w*.22,1.7,.13,mats.glass);
  box(g,0,2.9,-d/2-.11,w*.7,.55,.16,mat(0x315b76));
- const sign=document.createElement('div');sign.textContent=signText;
  interactables.push({pos:new THREE.Vector3(x,0,z),type:'house',name:signText});
 }
 townBuilding(-32,18,12,7,10,0xd8c5a4,'مقهى');townBuilding(32,18,12,7,10,0xd4d9dd,'متجر');
@@ -180,7 +183,7 @@ function showPanel(kind){const panel=document.getElementById('panel'),body=docum
 if(kind==='shop')html=`<h2>🛒 متجر البلدة</h2><p>حوّل الموارد إلى عملات لتستخدمها في التحديثات القادمة.</p><div class="dataRow"><span>3 خشب ← 10 عملات</span><button id="sellWood">بيع</button></div><div class="dataRow"><span>3 حجر ← 10 عملات</span><button id="sellStone">بيع</button></div>`;
 if(kind==='bag')html=`<h2>🎒 الحقيبة</h2><div class="dataRow"><span>الخشب</span><b>${wood}</b></div><div class="dataRow"><span>الحجر</span><b>${stone}</b></div><div class="dataRow"><span>العملات</span><b>${coins}</b></div><p>اجمع الموارد من الأشجار والصخور القريبة باستخدام زر «جمع».</p>`;
 if(kind==='tasks')html=`<h2>📜 المهام</h2><p>${missionState===0?'اجمع 5 وحدات خشب و4 وحدات حجر، ثم تحدث مع أي شخص لتحصل على 40 عملة.':'اكتملت المهمة الأولى! استمر في استكشاف المنطقة.'}</p><div class="dataRow"><span>الخشب</span><b>${Math.min(wood,5)}/5</b></div><div class="dataRow"><span>الحجر</span><b>${Math.min(stone,4)}/4</b></div>`;
-if(kind==='map')html=`<h2>🗺️ خريطة السهول الخضراء</h2><div class="mapbox"><div class="mapRoad one"></div><div class="mapRoad two"></div><div id="mapDot"></div></div><p>موقعك التقريبي: X ${player.position.x.toFixed(0)} · Z ${player.position.z.toFixed(0)}.</p>`;
+if(kind==='map')html=`<h2>🗺️ خريطة السهول الخضراء</h2><div class="mapbox"><div class="mapRoad one"></div><div class="mapRoad two"></div><div class="mapRoad" style="height:10px;width:100%;top:22%"></div><div class="mapBuilding" style="left:19%;top:31%"></div><div class="mapBuilding shop" style="right:18%;top:31%"></div><div class="mapBuilding" style="left:17%;top:64%"></div><div class="mapBuilding shop" style="right:17%;top:64%"></div><div class="mapBuilding hall" style="left:42%;top:5%"></div><div class="mapPlayer"></div></div><p>الخريطة توضح الشوارع والبيوت والمتاجر وقاعة المدينة. موقعك التقريبي: X ${player.position.x.toFixed(0)} · Z ${player.position.z.toFixed(0)}.</p>`;
 if(kind==='profile')html=`<h2>👤 ملف اللاعب</h2><div class="dataRow"><span>الاسم</span><b>${playerName}</b></div><div class="dataRow"><span>الشخصية</span><b>${selectedAvatar}</b></div><div class="dataRow"><span>المحادثات</span><b>${talkCount}</b></div>`;
 body.innerHTML=html;panel.classList.add('show');const sw=document.getElementById('sellWood'),ss=document.getElementById('sellStone');if(sw)sw.onclick=()=>{if(wood<3){say('تحتاج 3 وحدات خشب');return}wood-=3;coins+=10;updateHud();saveGame();showPanel('shop');say('بعت 3 خشب مقابل 10 عملات')};if(ss)ss.onclick=()=>{if(stone<3){say('تحتاج 3 وحدات حجر');return}stone-=3;coins+=10;updateHud();saveGame();showPanel('shop');say('بعت 3 حجر مقابل 10 عملات')}}
 document.querySelectorAll('#quick button').forEach(b=>b.addEventListener('click',()=>showPanel(b.dataset.panel)));
