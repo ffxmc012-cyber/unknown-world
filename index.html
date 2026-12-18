@@ -131,7 +131,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  sun.intensity=.35+1.9*daylight;hemi.intensity=.6+1.25*daylight;
  let sky=new THREE.Color().lerpColors(new THREE.Color(0x17243f),new THREE.Color(0x8fc7e8),daylight);scene.background=sky;scene.fog.color.copy(sky);
  let f=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw)),r=new THREE.Vector3(f.z,0,-f.x);
- let kx=-mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
+ let kx=mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
  if(v.lengthSq()>.01){v.normalize();let speed=running?8:4.8;if(inCar)speed=13;
  if(inCar){car.position.addScaledVector(v,speed*dt);player.position.set(0,0,0)}else{player.position.addScaledVector(v,speed*dt);player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*(running?13:9);legs[0].rotation.x=Math.sin(walk)*.6;legs[1].rotation.x=-Math.sin(walk)*.6}}
  else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
