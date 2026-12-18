@@ -8,13 +8,13 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8fc7e8;font-family:Arial,sans-serif;touch-action:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;top:env(safe-area-inset-top,8px);left:9px;right:9px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;color:white;text-shadow:0 2px 5px #000;font-weight:bold}
-.panel{background:#10202dcc;border:1px solid #ffffff55;border-radius:12px;padding:8px 10px;font-size:12px}
+.panel{background:rgba(235,247,255,.16);border:1px solid rgba(255,255,255,.42);border-radius:16px;padding:8px 10px;font-size:12px;backdrop-filter:blur(14px) saturate(145%);-webkit-backdrop-filter:blur(14px) saturate(145%);box-shadow:0 8px 24px rgba(0,0,0,.12)}
 #stats{line-height:1.7}#mission{text-align:right;max-width:58%;line-height:1.5}
-#joy{position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff99;touch-action:none}
-#knob{position:absolute;left:34px;top:34px;width:54px;height:54px;border-radius:50%;background:#ffffffc9;border:2px solid white;pointer-events:none}
+#joy{position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.17);border:1.5px solid rgba(255,255,255,.58);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 12px rgba(255,255,255,.13),0 6px 20px rgba(0,0,0,.12);touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.38);border:1.5px solid rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 1px 8px rgba(255,255,255,.35),0 3px 12px rgba(0,0,0,.12);pointer-events:none}
 #look{position:fixed;right:0;bottom:0;width:55%;height:58%;touch-action:none}
 .actions{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:9px;pointer-events:none}
-.actions button{pointer-events:auto;width:62px;height:62px;min-width:62px;padding:5px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;font-size:11px;box-shadow:0 3px 10px #0005}
+.actions button{pointer-events:auto;width:62px;height:62px;min-width:62px;padding:5px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;font-size:11px;color:#fff;font-weight:700;background:rgba(225,242,255,.19);border:1.5px solid rgba(255,255,255,.58);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);box-shadow:inset 0 1px 10px rgba(255,255,255,.18),0 5px 18px rgba(0,0,0,.16);text-shadow:0 1px 3px rgba(0,0,0,.38)}
 .actions button[hidden]{display:none}
 @media (max-height:720px){.actions{gap:6px}.actions button{width:54px;height:54px;min-width:54px;font-size:10px}}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:#14283de8;color:white;padding:11px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85%}
@@ -131,7 +131,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  sun.intensity=.35+1.9*daylight;hemi.intensity=.6+1.25*daylight;
  let sky=new THREE.Color().lerpColors(new THREE.Color(0x17243f),new THREE.Color(0x8fc7e8),daylight);scene.background=sky;scene.fog.color.copy(sky);
  let f=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw)),r=new THREE.Vector3(f.z,0,-f.x);
- let kx=mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
+ let kx=-mx+(keys.right-keys.left),ky=my+(keys.down-keys.up);if(kx||ky){let n=Math.hypot(kx,ky);if(n>1){kx/=n;ky/=n}}let v=r.multiplyScalar(kx).add(f.multiplyScalar(-ky));
  if(v.lengthSq()>.01){v.normalize();let speed=running?8:4.8;if(inCar)speed=13;
  if(inCar){car.position.addScaledVector(v,speed*dt);player.position.set(0,0,0)}else{player.position.addScaledVector(v,speed*dt);player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*(running?13:9);legs[0].rotation.x=Math.sin(walk)*.6;legs[1].rotation.x=-Math.sin(walk)*.6}}
  else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
