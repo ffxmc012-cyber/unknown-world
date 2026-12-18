@@ -83,6 +83,13 @@ function house(x,z,w=7,d=6){
  interactables.push({pos:new THREE.Vector3(x,0,z),type:'house',name:'البيت'});
 }
 house(-13,-18,8,7);house(14,-24,9,7);house(-15,-43,7,8);house(15,-48,8,7);
+// Small furnished interior used when entering any town house
+const interior=new THREE.Group();interior.position.set(0,0,-500);scene.add(interior);
+const floor=new THREE.Mesh(new THREE.BoxGeometry(15,.25,15),mat(0x9b805f));floor.position.set(0,-.13,0);interior.add(floor);
+box(interior,0,2,-7.4,15,4,.25,mats.wall);box(interior,-7.4,2,0,.25,4,15,mats.wall);box(interior,7.4,2,0,.25,4,15,mats.wall);box(interior,0,2,7.4,15,4,.25,mats.wall);
+box(interior,-4,.65,-3,3,1.3,2,mat(0x77513c));box(interior,-4,1.4,-3,3,.25,2,mat(0xe5d7c2));
+box(interior,3,.65,-2,2.4,1.3,1.4,mat(0x765034));box(interior,3,1.35,-2,2.5,.12,1.5,mat(0x9c7650));
+box(interior,0,1.1,4,1.4,2.2,.12,mats.wood);
 for(let i=0;i<80;i++){let x=(Math.random()-.5)*190,z=(Math.random()-.5)*190;if(Math.abs(x)>23||Math.abs(z)>10){if(i%4===0)rock(x,z,.6+Math.random());else tree(x,z,.65+Math.random()*.65)}}
 for(let i=0;i<60;i++){let f=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),mat(0xf4d66e));f.position.set((Math.random()-.5)*150,.12,(Math.random()-.5)*150);scene.add(f)}
 // Character model
@@ -110,7 +117,7 @@ for(let x of [-1.12,1.12])for(let z of [-1.25,1.25]){let w=new THREE.Mesh(new TH
 interactables.push({pos:new THREE.Vector3(5,0,-4),type:'car',name:'السيارة'});
 // controls
 let mx=0,my=0,camYaw=0,camPitch=.22,joyId=null,lookId=null,lastX=0,lastY=0,running=false,inCar=false,jumpV=0,coins=0,bag=0,worldTime=0;
-let playerName='مغامر',selectedAvatar='Ethan',missionState=0,talkCount=0;
+let playerName='مغامر',selectedAvatar='Ethan',missionState=0,talkCount=0,inHouse=false,outsidePos=new THREE.Vector3();
 const joy=document.getElementById('joy'),knob=document.getElementById('knob'),look=document.getElementById('look');
 function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),max=42;if(d>max){dx=dx/d*max;dy=dy/d*max}mx=dx/max;my=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)});
@@ -122,11 +129,11 @@ look.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;let dx=e.
 function lookEnd(e){if(e.pointerId===lookId)lookId=null}look.addEventListener('pointerup',lookEnd);look.addEventListener('pointercancel',lookEnd);
 const toast=document.getElementById('toast');let toastTimer;function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.opacity=0,2200)}
 function playerFocus(){return inCar?car.position:player.position}
-function nearest(){let p=playerFocus(),best=null,dist=999;for(const o of interactables){if(o.type==='car'&&inCar)continue;let d=Math.hypot(p.x-o.pos.x,p.z-o.pos.z);if(d<dist){dist=d;best=o}}return dist<4?best:null}
+function nearest(){if(inHouse)return null;let p=playerFocus(),best=null,dist=999;for(const o of interactables){if(o.type==='car'&&inCar)continue;let d=Math.hypot(p.x-o.pos.x,p.z-o.pos.z);if(d<dist){dist=d;best=o}}return dist<4?best:null}
 function nearestResource(){let p=playerFocus(),best=null,dist=3.8;for(const r of resources){if(!r.alive)continue;let d=Math.hypot(p.x-r.pos.x,p.z-r.pos.z);if(d<dist){dist=d;best=r}}return best}
-function updateContextButtons(){const o=nearest(),r=nearestResource();const interact=document.getElementById('interact'),collect=document.getElementById('collect'),vehicle=document.getElementById('vehicle');interact.hidden=!!inCar||!o||o.type==='car';collect.hidden=!!inCar||!r;vehicle.hidden=!inCar&&!(o&&o.type==='car');vehicle.textContent=inCar?'نزول':'ركوب';interact.textContent=o&&o.type==='npc'?'تحدث':'تفاعل'}
-document.getElementById('interact').onclick=()=>{let o=nearest();if(!o){say('اقترب أكثر من شخص أو مبنى للتفاعل');return}
- if(o.type==='house')say('هذا البيت سيكون قابلاً للدخول في تحديث قادم.');
+function updateContextButtons(){const o=nearest(),r=inHouse?null:nearestResource();const interact=document.getElementById('interact'),collect=document.getElementById('collect'),vehicle=document.getElementById('vehicle');interact.hidden=!!inCar||(!inHouse&&(!o||o.type==='car'));collect.hidden=!!inCar||inHouse||!r;vehicle.hidden=inHouse||(!inCar&&!(o&&o.type==='car'));vehicle.textContent=inCar?'نزول':'ركوب';interact.textContent=inHouse?'خروج':o&&o.type==='npc'?'تحدث':'تفاعل'}
+document.getElementById('interact').onclick=()=>{if(inHouse){inHouse=false;player.position.copy(outsidePos);say('خرجت من البيت');return}let o=nearest();if(!o){say('اقترب أكثر من شخص أو مبنى للتفاعل');return}
+ if(o.type==='house'){outsidePos.copy(player.position);inHouse=true;player.position.set(0,0,-500);player.rotation.y=Math.PI;say('دخلت البيت. استكشف المكان ثم اضغط خروج.')}
  if(o.type==='npc'){talkCount++;if(missionState===0){if(wood>=5&&stone>=4){missionState=1;coins+=40;say('أحسنت! أكملت مهمة جمع الموارد وربحت 40 عملة.')}else say('مهمتك: اجمع 5 خشب و4 حجر، ثم ارجع وتحدث معي.')}else{coins+=5;say('أهلاً بعودتك! ربحت 5 عملات.')}updateHud();saveGame()}
  if(o.type==='car'){say(inCar?'نزلت من السيارة':'ركبت السيارة');inCar=!inCar;if(inCar){player.visible=false;car.add(player);player.position.set(0,0,0)}else{scene.attach(player);player.position.set(car.position.x+2,0,car.position.z)}}
 };
@@ -141,7 +148,7 @@ function collectNearest(){let best=nearestResource();
  if(best.type==='tree'){wood+=3;say('جمعت 3 وحدات خشب 🪵')}else{stone+=2;say('جمعت وحدتين حجر 🪨')}
  updateHud();saveGame()}
 document.getElementById('collect').onclick=collectNearest;
-document.getElementById('respawn').onclick=()=>{if(inCar){scene.attach(player);player.visible=true;inCar=false}car.position.set(5,0,-4);player.position.set(0,0,0);player.rotation.y=0;jumpV=0;camYaw=0;camPitch=.22;say('عدت إلى نقطة البداية')};
+document.getElementById('respawn').onclick=()=>{if(inCar){scene.attach(player);player.visible=true;inCar=false}inHouse=false;car.position.set(5,0,-4);player.position.set(0,0,0);player.rotation.y=0;jumpV=0;camYaw=0;camPitch=.22;say('عدت إلى نقطة البداية')};
 addEventListener('keydown',e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=1;e.preventDefault()}else if(e.key===' '){collectNearest();e.preventDefault()}});
 addEventListener('keyup',e=>{if(keyMap[e.key])keys[keyMap[e.key]]=0});
 
@@ -175,6 +182,7 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
  if(v.lengthSq()>.01){v.normalize();let speed=running?8:4.8;if(inCar)speed=13;
  if(inCar){car.position.addScaledVector(v,speed*dt);player.position.set(0,0,0)}else{player.position.addScaledVector(v,speed*dt);player.rotation.y=Math.atan2(v.x,v.z);walk+=dt*(running?13:9);legs[0].rotation.x=Math.sin(walk)*.6;legs[1].rotation.x=-Math.sin(walk)*.6}}
  else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
+ if(inHouse){player.position.x=THREE.MathUtils.clamp(player.position.x,-6,6);player.position.z=THREE.MathUtils.clamp(player.position.z,-506,-494)}
  if(!inCar&&jumpV!==0){player.position.y+=jumpV*dt;jumpV-=13*dt;if(player.position.y<0){player.position.y=0;jumpV=0}}
  npcs.forEach(n=>{n.group.position.x=n.baseX+Math.sin(worldTime*2+n.phase)*.65;n.group.position.z=n.baseZ+Math.cos(worldTime*1.5+n.phase)*.5});
  let focus=inCar?car.position:player.position;updateContextButtons();let target=new THREE.Vector3(focus.x,1.4+focus.y,focus.z);
