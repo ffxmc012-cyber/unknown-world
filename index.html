@@ -23,6 +23,22 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #collect{right:70px;bottom:132px}
 #vehicle{right:0;bottom:158px}
 @media (max-height:720px){.actions{width:174px;height:164px}.actions button{width:50px;height:50px;min-width:50px;font-size:9px}#jump{width:64px;height:64px;min-width:64px;font-size:10px}#run{right:72px;bottom:2px}#respawn{right:72px;bottom:60px}#interact{right:2px;bottom:74px}#collect{right:62px;bottom:112px}#vehicle{right:0;bottom:132px}}
+#quick{position:fixed;top:68px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:3}
+#quick button{border:1px solid #ffffff80;border-radius:13px;padding:8px 11px;color:#fff;background:#14283d88;backdrop-filter:blur(12px);font-size:11px;font-weight:bold}
+#panel{position:fixed;inset:0;z-index:8;background:#07131dcc;display:none;align-items:center;justify-content:center;padding:18px;color:#fff}
+#panel.show{display:flex}.window{width:min(420px,100%);max-height:78vh;overflow:auto;background:#1c3048;border:1px solid #ffffff55;border-radius:20px;padding:18px;box-shadow:0 18px 50px #0008}
+.window h2{margin:0 0 12px;font-size:21px}.window p{line-height:1.6;color:#dce8f2;font-size:14px}
+.window button,.card button{border:1px solid #ffffff55;border-radius:12px;padding:11px 13px;color:#fff;background:#397b54;font-weight:bold}
+.window .close{float:left;background:#40546b}
+#nameInput{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff55;background:#ffffff18;color:#fff;font-size:16px;margin:8px 0}
+#menu .avatarChoices{display:flex;gap:7px;margin:12px 0}
+#menu .avatarChoices button{flex:1;font-size:12px;background:#38536d}
+#menu .avatarChoices button.selected{outline:2px solid #9ce9b4;background:#397b54}
+.dataRow{padding:10px;border-bottom:1px solid #ffffff20;display:flex;justify-content:space-between;gap:10px}
+.mapbox{height:220px;border-radius:14px;background:linear-gradient(90deg,transparent 49%,#ffffff35 50%,transparent 51%),linear-gradient(0deg,transparent 49%,#ffffff35 50%,transparent 51%),#47754c;position:relative;overflow:hidden}
+.mapRoad{position:absolute;background:#555e60aa}.mapRoad.one{height:13px;width:100%;top:55%}.mapRoad.two{width:13px;height:100%;left:48%}
+#mapDot{position:absolute;width:13px;height:13px;border-radius:50%;background:#ffe36a;border:2px solid white;left:50%;top:50%;box-shadow:0 0 12px #ffe36a}
+@media(max-width:420px){#quick{top:76px;gap:4px}#quick button{padding:7px 8px;font-size:10px}}
 #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:#14283de8;color:white;padding:11px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:85%}
 #menu{position:fixed;inset:0;background:#07131dcc;display:flex;align-items:center;justify-content:center;z-index:5;color:white;padding:22px}
 #menu .card{max-width:360px;width:100%;background:#1c3048;border:1px solid #ffffff55;border-radius:20px;padding:22px;text-align:center}
@@ -36,10 +52,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <div class="panel" id="stats">UNKNOWN WORLD<br>🌿 السهول الخضراء<br>💰 0 | 🎒 0 | 🪵 0 | 🪨 0<br>☀️ نهار</div>
  <div class="panel" id="mission">المهمة: استكشف المنطقة<br>اقترب من مبنى أو شخص للتفاعل</div>
 </div>
+<div id="quick"><button data-panel="bag">🎒 الحقيبة</button><button data-panel="tasks">📜 المهام</button><button data-panel="map">🗺️ الخريطة</button><button data-panel="profile">👤 الشخصية</button></div>
 <div id="joy"><div id="knob"></div></div><div id="look"></div>
 <div class="actions"><button id="interact" hidden>تفاعل</button><button id="collect" hidden>جمع</button><button id="run">جري OFF</button><button id="jump">قفز</button><button id="vehicle" hidden>ركوب</button><button id="respawn">عودة</button></div>
-<div id="toast"></div>
-<div id="menu"><div class="card"><h1>UNKNOWN WORLD</h1><p>عالم مفتوح ثلاثي الأبعاد بمنظور الشخص الثالث.<br>حرّك عصا التحكم للمشي، واسحب يمين الشاشة لتدوير الكاميرا. اقترب من الناس والمباني والسيارة للتفاعل.</p><button id="start">ابدأ اللعب</button></div></div>
+<div id="toast"></div><div id="panel"><div class="window"><button class="close" id="closePanel">إغلاق ✕</button><div id="panelContent"></div></div></div>
+<div id="menu"><div class="card"><h1>UNKNOWN WORLD</h1><p>اختَر شخصيتك واكتب اسمك، ثم ابدأ رحلتك في العالم المفتوح.</p><input id="nameInput" maxlength="16" placeholder="اسم اللاعب" value="مغامر"><div class="avatarChoices"><button class="selected" data-avatar="Ethan">Ethan</button><button data-avatar="Alex">Alex</button><button data-avatar="Emma">Emma</button></div><button id="start">ابدأ اللعب</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fc7e8);scene.fog=new THREE.Fog(0x8fc7e8,75,330);
@@ -93,6 +110,7 @@ for(let x of [-1.12,1.12])for(let z of [-1.25,1.25]){let w=new THREE.Mesh(new TH
 interactables.push({pos:new THREE.Vector3(5,0,-4),type:'car',name:'السيارة'});
 // controls
 let mx=0,my=0,camYaw=0,camPitch=.22,joyId=null,lookId=null,lastX=0,lastY=0,running=false,inCar=false,jumpV=0,coins=0,bag=0,worldTime=0;
+let playerName='مغامر',selectedAvatar='Ethan',missionState=0,talkCount=0;
 const joy=document.getElementById('joy'),knob=document.getElementById('knob'),look=document.getElementById('look');
 function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),max=42;if(d>max){dx=dx/d*max;dy=dy/d*max}mx=dx/max;my=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)});
@@ -108,8 +126,8 @@ function nearest(){let p=playerFocus(),best=null,dist=999;for(const o of interac
 function nearestResource(){let p=playerFocus(),best=null,dist=3.8;for(const r of resources){if(!r.alive)continue;let d=Math.hypot(p.x-r.pos.x,p.z-r.pos.z);if(d<dist){dist=d;best=r}}return best}
 function updateContextButtons(){const o=nearest(),r=nearestResource();const interact=document.getElementById('interact'),collect=document.getElementById('collect'),vehicle=document.getElementById('vehicle');interact.hidden=!!inCar||!o||o.type==='car';collect.hidden=!!inCar||!r;vehicle.hidden=!inCar&&!(o&&o.type==='car');vehicle.textContent=inCar?'نزول':'ركوب';interact.textContent=o&&o.type==='npc'?'تحدث':'تفاعل'}
 document.getElementById('interact').onclick=()=>{let o=nearest();if(!o){say('اقترب أكثر من شخص أو مبنى للتفاعل');return}
- if(o.type==='house')say('هذا البيت غير قابل للدخول في النسخة التجريبية.');
- if(o.type==='npc'){say('مرحباً! استكشف المدينة وابحث عن مهام جديدة.');coins+=5;updateHud()}
+ if(o.type==='house')say('هذا البيت سيكون قابلاً للدخول في تحديث قادم.');
+ if(o.type==='npc'){talkCount++;if(missionState===0){if(wood>=5&&stone>=4){missionState=1;coins+=40;say('أحسنت! أكملت مهمة جمع الموارد وربحت 40 عملة.')}else say('مهمتك: اجمع 5 خشب و4 حجر، ثم ارجع وتحدث معي.')}else{coins+=5;say('أهلاً بعودتك! ربحت 5 عملات.')}updateHud();saveGame()}
  if(o.type==='car'){say(inCar?'نزلت من السيارة':'ركبت السيارة');inCar=!inCar;if(inCar){player.visible=false;car.add(player);player.position.set(0,0,0)}else{scene.attach(player);player.position.set(car.position.x+2,0,car.position.z)}}
 };
 document.getElementById('run').onclick=()=>{running=!running;document.getElementById('run').textContent='جري: '+(running?'ON':'OFF')};
@@ -121,14 +139,28 @@ function collectNearest(){let best=nearestResource();
  if(!best){say('اقترب أكثر من شجرة أو صخرة');return}
  best.alive=false;best.obj.visible=false;
  if(best.type==='tree'){wood+=3;say('جمعت 3 وحدات خشب 🪵')}else{stone+=2;say('جمعت وحدتين حجر 🪨')}
- updateHud()}
+ updateHud();saveGame()}
 document.getElementById('collect').onclick=collectNearest;
 document.getElementById('respawn').onclick=()=>{if(inCar){scene.attach(player);player.visible=true;inCar=false}car.position.set(5,0,-4);player.position.set(0,0,0);player.rotation.y=0;jumpV=0;camYaw=0;camPitch=.22;say('عدت إلى نقطة البداية')};
 addEventListener('keydown',e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=1;e.preventDefault()}else if(e.key===' '){collectNearest();e.preventDefault()}});
 addEventListener('keyup',e=>{if(keyMap[e.key])keys[keyMap[e.key]]=0});
-document.getElementById('start').onclick=()=>document.getElementById('menu').remove();
+
 updateHud();
-function updateHud(){document.getElementById('stats').innerHTML=`UNKNOWN WORLD<br>🌿 السهول الخضراء<br>💰 ${coins} | 🎒 ${bag} | 🪵 ${wood} | 🪨 ${stone}<br>${worldTime%1<.5?'☀️ نهار':'🌙 ليل'}`}
+function updateHud(){document.getElementById('stats').innerHTML=`UNKNOWN WORLD<br>🌿 السهول الخضراء<br>💰 ${coins} | 🎒 ${bag} | 🪵 ${wood} | 🪨 ${stone}<br>${worldTime%1<.5?'☀️ نهار':'🌙 ليل'}`;document.getElementById('mission').innerHTML=missionState===0?`المهمة: اجمع الموارد<br>🪵 ${Math.min(wood,5)}/5 خشب · 🪨 ${Math.min(stone,4)}/4 حجر<br>ارجع وتحدث مع أحد السكان`:'المهمة: مكتملة ✓<br>أحسنت! استكشف العالم وابحث عن موارد أخرى'}
+function saveGame(){try{localStorage.setItem('unknownWorldSave',JSON.stringify({coins,wood,stone,bag,worldTime,missionState,talkCount,playerName,selectedAvatar,x:player.position.x,z:player.position.z}))}catch(e){}}
+function loadGame(){try{const s=JSON.parse(localStorage.getItem('unknownWorldSave')||'null');if(!s)return;coins=Number(s.coins)||0;wood=Number(s.wood)||0;stone=Number(s.stone)||0;bag=Number(s.bag)||0;worldTime=Number(s.worldTime)||0;missionState=s.missionState===1?1:0;talkCount=Number(s.talkCount)||0;playerName=s.playerName||'مغامر';selectedAvatar=s.selectedAvatar||'Ethan';player.position.set(Number(s.x)||0,0,Number(s.z)||0)}catch(e){}}
+function showPanel(kind){const panel=document.getElementById('panel'),body=document.getElementById('panelContent');let html='';
+if(kind==='bag')html=`<h2>🎒 الحقيبة</h2><div class="dataRow"><span>الخشب</span><b>${wood}</b></div><div class="dataRow"><span>الحجر</span><b>${stone}</b></div><div class="dataRow"><span>العملات</span><b>${coins}</b></div><p>اجمع الموارد من الأشجار والصخور القريبة باستخدام زر «جمع».</p>`;
+if(kind==='tasks')html=`<h2>📜 المهام</h2><p>${missionState===0?'اجمع 5 وحدات خشب و4 وحدات حجر، ثم تحدث مع أي شخص لتحصل على 40 عملة.':'اكتملت المهمة الأولى! استمر في استكشاف المنطقة.'}</p><div class="dataRow"><span>الخشب</span><b>${Math.min(wood,5)}/5</b></div><div class="dataRow"><span>الحجر</span><b>${Math.min(stone,4)}/4</b></div>`;
+if(kind==='map')html=`<h2>🗺️ خريطة السهول الخضراء</h2><div class="mapbox"><div class="mapRoad one"></div><div class="mapRoad two"></div><div id="mapDot"></div></div><p>موقعك التقريبي: X ${player.position.x.toFixed(0)} · Z ${player.position.z.toFixed(0)}.</p>`;
+if(kind==='profile')html=`<h2>👤 ملف اللاعب</h2><div class="dataRow"><span>الاسم</span><b>${playerName}</b></div><div class="dataRow"><span>الشخصية</span><b>${selectedAvatar}</b></div><div class="dataRow"><span>المحادثات</span><b>${talkCount}</b></div>`;
+body.innerHTML=html;panel.classList.add('show')}
+document.querySelectorAll('#quick button').forEach(b=>b.addEventListener('click',()=>showPanel(b.dataset.panel)));
+document.getElementById('closePanel').onclick=()=>document.getElementById('panel').classList.remove('show');
+document.getElementById('panel').addEventListener('click',e=>{if(e.target.id==='panel')e.currentTarget.classList.remove('show')});
+document.querySelectorAll('[data-avatar]').forEach(b=>b.addEventListener('click',()=>{selectedAvatar=b.dataset.avatar;document.querySelectorAll('[data-avatar]').forEach(x=>x.classList.toggle('selected',x===b))}));
+document.getElementById('start').onclick=()=>{playerName=(document.getElementById('nameInput').value||'مغامر').trim().slice(0,16);document.getElementById('menu').remove();say('أهلاً '+playerName+'! ابدأ باستكشاف العالم.');saveGame()};
+loadGame();
 document.getElementById('loading').remove();
 const clock=new THREE.Clock();let walk=0;
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);worldTime+=dt/180;
